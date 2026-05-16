@@ -1,0 +1,277 @@
+﻿@{
+    ViewData["Title"] = "Notification Control Center";
+}
+
+<div class="container-fluid mt-3">
+    <h2 class="mb-4">🎯 Notification Control Center</h2>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h4 id="statTotal">0</h4>
+                    <p>Total Jobs</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-dark">
+                <div class="card-body">
+                    <h4 id="statPending">0</h4>
+                    <p>Pending</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h4 id="statCompleted">0</h4>
+                    <p>Completed</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h4 id="statToday">0</h4>
+                    <p>Sent Today</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Send Now Section -->
+        <div class="col-md-6 mb-4">
+            <div class="card border-primary">
+                <div class="card-header bg-primary text-white">
+                    <h5>📨 Send Now (Instant)</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <label>Title:</label>
+                        <input type="text" id="nowTitle" class="form-control" value="🎉 Flash Sale!">
+                    </div>
+                    <div class="mb-2">
+                        <label>Message:</label>
+                        <input type="text" id="nowMessage" class="form-control" value="50% off all items! Limited time!">
+                    </div>
+                    <div class="mb-2">
+                        <label>Type:</label>
+                        <select id="nowType" class="form-select">
+                            <option value="info">ℹ️ Info</option>
+                            <option value="promotion" selected>🎁 Promotion</option>
+                            <option value="warning">⚠️ Warning</option>
+                            <option value="alert">🚨 Alert</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label>Target:</label>
+                        <select id="nowSegment" class="form-select">
+                            <option value="all">👥 All Users</option>
+                            <option value="vip">👑 VIP Users</option>
+                            <option value="regular">👤 Regular Users</option>
+                            <option value="new">🆕 New Users</option>
+                        </select>
+                    </div>
+                    <button onclick="sendNow()" class="btn btn-primary w-100">
+                        <i class="fas fa-paper-plane"></i> Send Immediately
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Schedule Section -->
+        <div class="col-md-6 mb-4">
+            <div class="card border-success">
+                <div class="card-header bg-success text-white">
+                    <h5>⏰ Schedule for Later</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <label>Title:</label>
+                        <input type="text" id="schTitle" class="form-control" value="📅 Daily Newsletter">
+                    </div>
+                    <div class="mb-2">
+                        <label>Message:</label>
+                        <input type="text" id="schMessage" class="form-control" value="Check out today's deals!">
+                    </div>
+                    <div class="mb-2">
+                        <label>Type:</label>
+                        <select id="schType" class="form-select">
+                            <option value="promotion">🎁 Promotion</option>
+                            <option value="info">ℹ️ Info</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label>Segment:</label>
+                        <select id="schSegment" class="form-select">
+                            <option value="all">All Users</option>
+                            <option value="vip">VIP Only</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label>Date & Time:</label>
+                        <input type="datetime-local" id="schTime" class="form-control">
+                    </div>
+                    <div class="mb-2">
+                        <label>
+                            <input type="checkbox" id="isRecurring"> Recurring (Repeat)
+                        </label>
+                    </div>
+                    <div id="cronDiv" class="mb-2" style="display:none;">
+                        <label>Cron Expression:</label>
+                        <select id="cronExpr" class="form-select">
+                            <option value="0 9 * * *">Daily at 9:00 AM</option>
+                            <option value="0 9 * * 1">Weekly Monday 9:00 AM</option>
+                            <option value="0 9 1 * *">Monthly 1st at 9:00 AM</option>
+                        </select>
+                    </div>
+                    <button onclick="scheduleJob()" class="btn btn-success w-100">
+                        <i class="fas fa-clock"></i> Schedule Job
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Jobs Table -->
+    <div class="card">
+        <div class="card-header bg-dark text-white d-flex justify-content-between">
+            <h5>📋 Scheduled Jobs</h5>
+            <button onclick="loadJobs()" class="btn btn-sm btn-light">
+                <i class="fas fa-sync"></i> Refresh
+            </button>
+        </div>
+        <div class="card-body">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Title</th>
+                        <th>Type</th>
+                        <th>Segment</th>
+                        <th>Scheduled</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="jobsTable">
+                    <!-- Filled by JavaScript -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Set default time to 1 hour from now
+        document.getElementById('schTime').value = new Date(Date.now() + 3600000).toISOString().slice(0, 16);
+
+        // Toggle cron expression visibility
+        document.getElementById('isRecurring').addEventListener('change', function() {
+            document.getElementById('cronDiv').style.display = this.checked ? 'block' : 'none';
+        });
+
+        // Load stats on page load
+        $(document).ready(function() {
+            loadStats();
+            loadJobs();
+        });
+
+        function loadStats() {
+            $.get('/Notification/GetStats', function(data) {
+                $('#statTotal').text(data.total);
+                $('#statPending').text(data.pending);
+                $('#statCompleted').text(data.completed);
+                $('#statToday').text(data.todaySent);
+            });
+        }
+
+        function sendNow() {
+            const data = {
+                title: $('#nowTitle').val(),
+                message: $('#nowMessage').val(),
+                type: $('#nowType').val(),
+                segment: $('#nowSegment').val()
+            };
+
+            $.post('/Notification/SendNow', data, function(res) {
+                alert('✅ Sent successfully at ' + res.sentAt);
+                loadStats();
+            });
+        }
+
+        function scheduleJob() {
+            const data = {
+                title: $('#schTitle').val(),
+                message: $('#schMessage').val(),
+                type: $('#schType').val(),
+                segment: $('#schSegment').val(),
+                scheduledTime: $('#schTime').val(),
+                isRecurring: $('#isRecurring').is(':checked'),
+                cronExpression: $('#cronExpr').val()
+            };
+
+            $.post('/Notification/Schedule', data, function(res) {
+                alert('✅ Scheduled! Job #' + res.jobId);
+                loadJobs();
+                loadStats();
+            });
+        }
+
+        function loadJobs() {
+            $.get('/Notification/GetJobs', function(jobs) {
+                let html = '';
+                jobs.forEach(job => {
+                    const badgeClass = {
+                        'pending': 'bg-warning',
+                        'running': 'bg-primary',
+                        'completed': 'bg-success',
+                        'failed': 'bg-danger',
+                        'cancelled': 'bg-secondary'
+                    }[job.status] || 'bg-secondary';
+
+                    const typeIcon = {
+                        'promotion': '🎁',
+                        'info': 'ℹ️',
+                        'warning': '⚠️',
+                        'alert': '🚨'
+                    }[job.type] || '📌';
+
+                    html += `
+                        <tr>
+                            <td>${job.id}</td>
+                            <td>${typeIcon} ${job.title}</td>
+                            <td><span class="badge bg-info">${job.type}</span></td>
+                            <td>${job.userSegment}</td>
+                            <td>${new Date(job.scheduledTime).toLocaleString()}</td>
+                            <td><span class="badge ${badgeClass}">${job.status}</span></td>
+                            <td>
+                                ${job.status === 'pending' ?
+                                    `<button onclick="cancelJob(${job.id})" class="btn btn-sm btn-danger">
+                                        <i class="fas fa-times"></i> Cancel
+                                    </button>` :
+                                    `<span class="text-muted">Done</span>`
+                                }
+                            </td>
+                        </tr>
+                    `;
+                });
+                $('#jobsTable').html(html || '<tr><td colspan="7" class="text-center">No jobs found</td></tr>');
+            });
+        }
+
+        function cancelJob(id) {
+            if (!confirm('Cancel this job?')) return;
+
+            $.post('/Notification/CancelJob', { jobId: id }, function() {
+                alert('✅ Cancelled');
+                loadJobs();
+                loadStats();
+            });
+        }
+    </script>
+}

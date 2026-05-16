@@ -1,0 +1,147 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>@ViewData["Title"] - Notification App</title>
+
+    <!-- Bootstrap for nice UI -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <!-- ✅ SignalR Client Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="#">🔔 Notification App</a>
+
+            <div class="navbar-nav ms-auto">
+                <!-- ✅ Bell Icon with Badge -->
+                <div class="nav-item dropdown">
+                    <a class="nav-link position-relative" href="#" id="notificationDropdown"
+                       role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-bell fa-lg"></i>
+                        <!-- Red badge showing unread count -->
+                        <span id="unreadBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="display: none;">
+                            0
+                        </span>
+                    </a>
+
+                    <!-- Dropdown menu for notifications -->
+                    <ul class="dropdown-menu dropdown-menu-end" style="width: 300px;" id="notificationList">
+                        <li class="dropdown-header">Notifications</li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li class="dropdown-item text-center text-muted">No notifications</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+    <!-- Notification Toast Container (উপরে দেখাবে) -->
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 9999;">
+        <div id="notificationToast" class="toast align-items-center text-white bg-info border-0" role="alert">
+            <div class="d-flex">
+                <div class="toast-body">
+                    <strong id="toastTitle">Title</strong><br>
+                    <span id="toastMessage">Message</span>
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        @RenderBody()
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- ✅ SignalR Connection Script -->
+    <script>
+        $(document).ready(function () {
+            // SignalR Connection
+            const connection = new signalR.HubConnectionBuilder()
+                .withUrl("/notificationHub")
+                .build();
+
+            // ✅ When notification comes (নোটিফিকেশন এলে)
+            connection.on("ReceiveNotification", function (title, message, id) {
+                // 1. Show Toast
+                $("#toastTitle").text(title);
+                $("#toastMessage").text(message);
+                const toast = new bootstrap.Toast($("#notificationToast")[0]);
+                toast.show();
+
+                // 2. Update badge count (ব্যাজ আপডেট করো)
+                updateUnreadCount();
+
+                // 3. Add to dropdown list (লিস্টে যোগ করো)
+                addNotificationToList(title, message, id);
+
+                // Sound effect (optional)
+                // new Audio('/sounds/notification.mp3').play();
+            });
+
+            connection.start()
+                .then(() => console.log("✅ Connected!"))
+                .catch(err => console.error("❌ Error:", err));
+
+            // ✅ Update unread count from server
+            function updateUnreadCount() {
+                $.get("/Home/GetUnreadCount", function (data) {
+                    const badge = $("#unreadBadge");
+                    if (data.count > 0) {
+                        badge.text(data.count).show();
+                    } else {
+                        badge.hide();
+                    }
+                });
+            }
+
+            // ✅ Add notification to dropdown
+            function addNotificationToList(title, message, id) {
+                const html = `
+                    <li class="notification-item" data-id="${id}">
+                        <a class="dropdown-item" href="#">
+                            <div class="d-flex justify-content-between">
+                                <strong>${title}</strong>
+                                <small class="text-muted">Just now</small>
+                            </div>
+                            <div class="text-truncate">${message}</div>
+                        </a>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                `;
+
+                // Remove "No notifications" text if exists
+                $("#notificationList .dropdown-item.text-muted").remove();
+
+                // Add after header
+                $("#notificationList .dropdown-header").after(html);
+            }
+
+            // ✅ Mark as read when clicked (ক্লিকে পড়া হিসেবে চিহ্নিত)
+            $(document).on("click", ".notification-item", function () {
+                const id = $(this).data("id");
+                const $item = $(this);
+
+                $.post("/Home/MarkAsRead", { id: id }, function () {
+                    $item.find("a").addClass("text-muted"); // Gray out
+                    updateUnreadCount();
+                });
+            });
+
+            // Initial load
+            updateUnreadCount();
+
+
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
